@@ -1,8 +1,9 @@
 {
-  "name": "winter-arc-tracker",
+  "name": "habit-tracker",
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "test": "node --test tests/calendar.test.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

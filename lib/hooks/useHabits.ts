@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { Habit, DailyProgress } from "@/db/schema";
+import type { Habit } from "@/db/schema";
 
-interface HabitsData {
+export interface HabitsData {
   habits: Habit[];
   progress: [string, boolean][];
   dateRange: {
@@ -11,11 +11,11 @@ interface HabitsData {
 }
 
 // Fetch all habits with progress
-export function useHabits(year?: number) {
+export function useHabits(year: number) {
   return useQuery<HabitsData>({
     queryKey: ["habits", year],
-    queryFn: async () => {
-      const response = await fetch(`/api/habits?year=${year || new Date().getFullYear()}`);
+    queryFn: async ({ signal }) => {
+      const response = await fetch(`/api/habits?year=${year}`, { signal });
       if (!response.ok) {
         throw new Error("Failed to fetch habits");
       }
@@ -41,7 +41,10 @@ export function useCreateHabit() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["habits"] });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["habits"] }),
+        queryClient.invalidateQueries({ queryKey: ["stats"] }),
+      ]);
     },
   });
 }
@@ -63,7 +66,10 @@ export function useUpdateHabit() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["habits"] });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["habits"] }),
+        queryClient.invalidateQueries({ queryKey: ["stats"] }),
+      ]);
     },
   });
 }
@@ -83,7 +89,10 @@ export function useDeleteHabit() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["habits"] });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["habits"] }),
+        queryClient.invalidateQueries({ queryKey: ["stats"] }),
+      ]);
     },
   });
 }
@@ -105,7 +114,10 @@ export function useReorderHabits() {
       await Promise.all(updates);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["habits"] });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["habits"] }),
+        queryClient.invalidateQueries({ queryKey: ["stats"] }),
+      ]);
     },
   });
 }

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { dailyProgress, habits } from "@/db/schema";
-import { eq, and } from "drizzle-orm";
+import { isDayKey } from "@/lib/calendar";
+import { eq, and, between } from "drizzle-orm";
 import { getRequestUser } from "@/lib/auth";
 
 // GET /api/progress - Get progress for a date range
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest) {
     const startDate = searchParams.get("start");
     const endDate = searchParams.get("end");
 
-    if (!startDate || !endDate) {
+    if (!isDayKey(startDate) || !isDayKey(endDate) || startDate > endDate) {
       return NextResponse.json(
         { error: "Start and end dates are required" },
         { status: 400 }
@@ -34,16 +35,12 @@ export async function GET(request: NextRequest) {
       .innerJoin(habits, eq(dailyProgress.habitId, habits.id))
       .where(and(
         eq(habits.userId, user.id),
+        eq(habits.isActive, true),
         eq(dailyProgress.completed, true),
+        between(dailyProgress.date, startDate, endDate),
       ));
 
-    // Filter by date range in memory since we need to compare dates
-    const filteredProgress = progress.filter(p => {
-      const progressDate = new Date(p.date);
-      return progressDate >= new Date(startDate) && progressDate <= new Date(endDate);
-    });
-
-    return NextResponse.json({ progress: filteredProgress });
+    return NextResponse.json({ progress });
   } catch (error) {
     console.error("Error fetching progress:", error);
     return NextResponse.json(
@@ -62,7 +59,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { habitId, date, completed } = body;
 
-    if (!habitId || !date) {
+    if (!Number.isSafeInteger(habitId) || habitId < 1 || !isDayKey(date) || typeof completed !== "boolean") {
       return NextResponse.json(
         { error: "Habit ID and date are required" },
         { status: 400 }
@@ -70,7 +67,7 @@ export async function POST(request: NextRequest) {
     }
 
     const ownedHabit = await db.query.habits.findFirst({
-      where: and(eq(habits.id, habitId), eq(habits.userId, user.id)),
+      where: and(eq(habits.id, habitId), eq(habits.userId, user.id), eq(habits.isActive, true)),
     });
     if (!ownedHabit) return NextResponse.json({ error: "Habit not found" }, { status: 404 });
 
@@ -126,7 +123,7 @@ export async function DELETE(request: NextRequest) {
     const habitId = parseInt(searchParams.get("habitId") || "");
     const date = searchParams.get("date");
 
-    if (!habitId || !date) {
+    if (!habitId || !isDayKey(date)) {
       return NextResponse.json(
         { error: "Habit ID and date are required" },
         { status: 400 }
@@ -134,7 +131,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     const ownedHabit = await db.query.habits.findFirst({
-      where: and(eq(habits.id, habitId), eq(habits.userId, user.id)),
+      where: and(eq(habits.id, habitId), eq(habits.userId, user.id), eq(habits.isActive, true)),
     });
     if (!ownedHabit) return NextResponse.json({ error: "Habit not found" }, { status: 404 });
 

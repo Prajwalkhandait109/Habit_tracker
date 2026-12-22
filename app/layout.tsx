@@ -1,49 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 
-const inter = Inter({ subsets: ["latin"] });
+const title = "Habit Tracker";
+const description = "Track daily habits, follow your streaks and review your progress throughout the year.";
 
 export const metadata: Metadata = {
-  applicationName: "Winter Arc",
-  title: "Winter Arc | Habit Tracker",
-  description: "A focused habit tracker for your Winter Arc. Build consistency from October through February.",
-  icons: {
-    icon: [{ url: "/winter-arc-mark.svg", type: "image/svg+xml" }],
-    shortcut: ["/winter-arc-mark.svg"],
-  },
-  openGraph: {
-    title: "Winter Arc | Habit Tracker",
-    description: "Build consistency from October through February with Winter Arc.",
-    siteName: "Winter Arc",
-    type: "website",
-    locale: "en_US",
-  },
-  twitter: {
-    card: "summary",
-    title: "Winter Arc | Habit Tracker",
-    description: "Build consistency from October through February with Winter Arc.",
-  },
+  applicationName: title,
+  title,
+  description,
+  icons: { icon: "/habit-tracker.svg" },
+  openGraph: { title, description, siteName: title, type: "website" },
+  twitter: { card: "summary", title, description },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a0f1a",
+  themeColor: "#111313",
   colorScheme: "dark",
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={inter.className}>
-        <Providers>
-          {children}
-        </Providers>
-      </body>
+    <html lang="en">
+      <body><Providers>{children}</Providers></body>
     </html>
   );
 }

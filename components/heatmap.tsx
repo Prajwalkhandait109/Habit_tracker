@@ -1,142 +1,70 @@
 "use client";
 
-import { useMemo } from "react";
-import { motion } from "framer-motion";
+import { useEffect, useRef } from "react";
+import { calendarDays } from "@/lib/calendar";
 import { cn } from "@/lib/utils";
-import { getWinterArcDates } from "@/lib/utils";
-
-interface HeatmapData {
-  date: string;
-  value: number;
-}
 
 interface HeatmapProps {
-  data: HeatmapData[];
+  data: { date: string; value: number }[];
   year: number;
+  today: string;
 }
 
-export function Heatmap({ data, year }: HeatmapProps) {
-  const { start, end } = useMemo(() => getWinterArcDates(year), [year]);
-  
-  // Generate all dates in Winter Arc
-  const allDates = useMemo(() => {
-    const dates = [];
-    const current = new Date(start);
-    while (current <= end) {
-      dates.push(new Date(current));
-      current.setDate(current.getDate() + 1);
+const shades = ["bg-white/10", "bg-emerald-900", "bg-emerald-700", "bg-emerald-500", "bg-primary"];
+
+export function Heatmap({ data, year, today }: HeatmapProps) {
+  const values = new Map(data.map(item => [item.date, item.value]));
+  const days = calendarDays(year);
+  const firstWeekday = new Date(year, 0, 1).getDay();
+  const container = useRef<HTMLDivElement>(null);
+  const monthLabels = Array.from({ length: 12 }, (_, index) => {
+    const month = new Date(year, index, 1).toLocaleString("en-US", { month: "short" });
+    const offset = days.findIndex(day => Number(day.slice(5, 7)) === index + 1);
+    return { month, column: 1 + Math.floor((offset + firstWeekday) / 7) };
+  });
+
+  useEffect(() => {
+    const grid = container.current;
+    if (grid) {
+      const current = grid.querySelector<HTMLElement>('[aria-current="date"]');
+      grid.scrollLeft = current ? current.offsetLeft - grid.clientWidth / 2 : 0;
     }
-    return dates;
-  }, [start, end]);
-
-  // Group dates by month
-  const months = useMemo(() => {
-    const monthGroups: { month: number; dates: Date[] }[] = [];
-    let currentMonth = -1;
-    let currentGroup: Date[] = [];
-
-    for (const date of allDates) {
-      if (date.getMonth() !== currentMonth) {
-        if (currentGroup.length > 0) {
-          monthGroups.push({
-            month: currentMonth,
-            dates: currentGroup,
-          });
-        }
-        currentMonth = date.getMonth();
-        currentGroup = [];
-      }
-      currentGroup.push(date);
-    }
-
-    if (currentGroup.length > 0) {
-      monthGroups.push({
-        month: currentMonth,
-        dates: currentGroup,
-      });
-    }
-
-    return monthGroups;
-  }, [allDates]);
-
-  // Get intensity color based on value
-  const getIntensityColor = (value: number) => {
-    if (value === 0) return "bg-slate-800/50";
-    if (value <= 25) return "bg-cyan-900/50";
-    if (value <= 50) return "bg-cyan-700/50";
-    if (value <= 75) return "bg-cyan-500/50";
-    return "bg-cyan-400/50";
-  };
-
-  const dayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  }, [year, today]);
 
   return (
-    <div className="glass rounded-xl p-6 overflow-x-auto">
-      {/* Legend */}
-      <div className="flex items-center justify-end gap-2 mb-4 text-xs text-white/60">
-        <span>Less</span>
-        <div className="flex gap-1">
-          <div className="w-3 h-3 rounded-sm bg-slate-800/50" />
-          <div className="w-3 h-3 rounded-sm bg-cyan-900/50" />
-          <div className="w-3 h-3 rounded-sm bg-cyan-700/50" />
-          <div className="w-3 h-3 rounded-sm bg-cyan-500/50" />
-          <div className="w-3 h-3 rounded-sm bg-cyan-400/50" />
-        </div>
-        <span>More</span>
-      </div>
-
-      {/* Heatmap Grid */}
-      <div className="flex gap-4">
-        {/* Day labels */}
-        <div className="flex flex-col gap-1 pt-8">
-          {dayNames.map((day) => (
-            <div key={day} className="h-3 text-[10px] text-white/40 leading-3">
-              {day}
-            </div>
-          ))}
-        </div>
-
-        {/* Month columns */}
-        <div className="flex gap-1">
-          {months.map((monthGroup) => (
-            <div key={monthGroup.month} className="flex flex-col gap-1">
-              {/* Month label */}
-              <div className="text-[10px] text-white/60 mb-1 text-center">
-                {new Date(2000, monthGroup.month).toLocaleString("default", { month: "short" })}
-              </div>
-              
-              {/* Weeks */}
-              <div className="flex flex-col gap-1">
-                {Array.from({ length: Math.ceil(monthGroup.dates.length / 7) }).map((_, weekIndex) => (
-                  <div key={weekIndex} className="flex gap-1">
-                    {monthGroup.dates
-                      .slice(weekIndex * 7, (weekIndex + 1) * 7)
-                      .map((date) => {
-                        const dateStr = date.toISOString().split("T")[0];
-                        // Calculate value based on completed habits for this date
-                        const value = Math.floor(Math.random() * 100); // Placeholder
-                        const isToday = date.toDateString() === new Date().toDateString();
-
-                        return (
-                          <motion.div
-                            key={dateStr}
-                            whileHover={{ scale: 1.2 }}
-                            className={cn(
-                              "w-3 h-3 rounded-sm cursor-pointer transition-colors",
-                              getIntensityColor(value),
-                              isToday && "ring-1 ring-cyan-400 ring-offset-1 ring-offset-slate-900"
-                            )}
-                            title={`${dateStr}: ${value}% completed`}
-                          />
-                        );
-                      })}
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
+    <section className="panel p-4 sm:p-6">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h3 className="font-medium">Activity in {year}</h3>
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          Less {shades.map(color => <span key={color} className={cn("h-3 w-3 rounded-sm", color)} />)} More
         </div>
       </div>
-    </div>
+      <div className="flex gap-3 text-xs text-muted-foreground">
+        <div className="grid grid-rows-7 gap-[3px] pt-[26px]">
+          {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map(day =>
+            <span key={day} className="h-[13px] leading-[13px]">{day}</span>)}
+        </div>
+        <div className="relative flex-1 overflow-x-auto pb-2" ref={container}>
+          <div className="grid min-w-[860px] gap-[3px] p-[3px]"
+            style={{ gridTemplateColumns: `repeat(${Math.ceil((firstWeekday + days.length) / 7)}, minmax(0,1fr))`, gridTemplateRows: "20px repeat(7, 13px)" }}>
+            {monthLabels.map(({ month, column }) => (
+              <span key={month} style={{ gridColumn: column, gridRow: 1 }}>{month}</span>
+            ))}
+            {days.map((date, index) => {
+              const offset = firstWeekday + index;
+              const value = values.get(date) ?? 0;
+              const label = date > today ? date : `${date} · ${value}% completed`;
+              return (
+                <span key={date} title={label} aria-label={label} role="img"
+                  aria-current={date === today ? "date" : undefined}
+                  style={{ gridColumn: 1 + Math.floor(offset / 7), gridRow: 2 + offset % 7 }}
+                  className={cn("rounded-[3px]", shades[Math.ceil(value / 25)],
+                    date > today && "opacity-25", date === today && "ring-1 ring-white ring-offset-1 ring-offset-card")} />
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }

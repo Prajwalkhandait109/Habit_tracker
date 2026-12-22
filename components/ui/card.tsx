@@ -73,22 +73,6 @@ const CardFooter = React.forwardRef<
 ))
 CardFooter.displayName = "CardFooter"
 
-// Frost variant for Winter Arc theme
-const FrostCard = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => (
-  <div
-    ref={ref}
-    className={cn(
-      "rounded-xl glass text-white shadow-lg",
-      className
-    )}
-    {...props}
-  />
-))
-FrostCard.displayName = "FrostCard"
-
 export {
   Card,
   CardHeader,
@@ -96,5 +80,4 @@ export {
   CardTitle,
   CardDescription,
   CardContent,
-  FrostCard,
 }

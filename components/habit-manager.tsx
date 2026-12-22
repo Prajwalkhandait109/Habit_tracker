@@ -1,5 +1,6 @@
 "use client";
 
+import type { Habit } from "@/db/schema";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Plus, Pencil, Trash2 } from "lucide-react";
@@ -18,55 +19,59 @@ const DEFAULT_COLORS = [
   "#fbbf24", "#f87171", "#60a5fa", "#a3e635",
 ];
 
-export function HabitManager() {
-  const { data: habitsData } = useHabits();
+export function HabitManager({ year }: { year: number }) {
+  const { data: habitsData } = useHabits(year);
   const createHabit = useCreateHabit();
   const updateHabit = useUpdateHabit();
   const deleteHabit = useDeleteHabit();
 
   const [isOpen, setIsOpen] = useState(false);
-  const [editingHabit, setEditingHabit] = useState<any>(null);
+  const [editingHabit, setEditingHabit] = useState<Habit | null>(null);
   const [formData, setFormData] = useState({ name: "", color: DEFAULT_COLORS[0] });
 
   const habits = habitsData?.habits || [];
 
   const handleOpen = () => {
+    createHabit.reset();
+    updateHabit.reset();
+    deleteHabit.reset();
     setEditingHabit(null);
     setFormData({ name: "", color: DEFAULT_COLORS[0] });
     setIsOpen(true);
   };
 
-  const handleEdit = (habit: any) => {
+  const handleEdit = (habit: Habit) => {
     setEditingHabit(habit);
     setFormData({ name: habit.name, color: habit.color || DEFAULT_COLORS[0] });
     setIsOpen(true);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const saving = createHabit.isPending || updateHabit.isPending || deleteHabit.isPending;
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const values = { ...formData, name: formData.name.trim() };
+    if (!values.name || saving) return;
+    const onSuccess = () => setIsOpen(false);
     if (editingHabit) {
-      await updateHabit.mutateAsync({ id: editingHabit.id, updates: formData });
+      updateHabit.mutate({ id: editingHabit.id, updates: values }, { onSuccess });
     } else {
-      await createHabit.mutateAsync(formData);
+      createHabit.mutate(values, { onSuccess });
     }
-    setIsOpen(false);
   };
 
-  const handleDelete = async (id: number) => {
-    if (confirm("Delete this habit?")) {
-      await deleteHabit.mutateAsync(id);
-    }
+  const handleDelete = (id: number) => {
+    if (confirm("Delete this habit?")) deleteHabit.mutate(id);
   };
 
   return (
     <>
-      <Button onClick={handleOpen} variant="frost" size="sm" className="gap-2">
+      <Button onClick={handleOpen} variant="default" className="gap-2">
         <Plus className="w-4 h-4" />
-        Manage Habits
+        Manage habits
       </Button>
 
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent aria-describedby={undefined} className="max-w-md max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-white">
               {editingHabit ? "Edit Habit" : "New Habit"}
@@ -75,8 +80,10 @@ export function HabitManager() {
 
           <form onSubmit={handleSubmit} className="space-y-6 mt-4">
             <div>
-              <label className="block text-sm font-medium text-white/70 mb-2">Name</label>
+              <label htmlFor="habit-name" className="block text-sm font-medium text-white/70 mb-2">Name</label>
               <input
+                id="habit-name"
+                maxLength={100}
                 type="text"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -92,6 +99,8 @@ export function HabitManager() {
                 {DEFAULT_COLORS.map((color) => (
                   <button
                     key={color}
+                    aria-label={`Use color ${color}`}
+                    aria-pressed={formData.color === color}
                     type="button"
                     onClick={() => setFormData({ ...formData, color })}
                     className={cn(
@@ -115,18 +124,22 @@ export function HabitManager() {
               >
                 Cancel
               </Button>
-              <Button type="submit" variant="winter" className="flex-1">
+              <Button disabled={saving || !formData.name.trim()} type="submit" variant="default" className="flex-1">
                 {editingHabit ? "Save" : "Create"}
               </Button>
             </div>
           </form>
+
+          {(createHabit.isError || updateHabit.isError || deleteHabit.isError) && (
+            <p role="alert" className="text-sm text-rose-300">Could not save the change. Please try again.</p>
+          )}
 
           {/* Existing Habits */}
           {!editingHabit && habits.length > 0 && (
             <div className="mt-8 pt-6 border-t border-white/10">
               <h4 className="text-sm font-medium text-white/70 mb-4">Your Habits</h4>
               <div className="space-y-2">
-                {habits.map((habit: any) => (
+                {habits.map((habit: Habit) => (
                   <motion.div
                     key={habit.id}
                     layout
@@ -135,18 +148,22 @@ export function HabitManager() {
                     <div className="flex items-center gap-3">
                       <div
                         className="w-3 h-3 rounded-full"
-                        style={{ backgroundColor: habit.color }}
+                        style={{ backgroundColor: habit.color ?? DEFAULT_COLORS[0] }}
                       />
-                      <span className="text-sm text-white/90">{habit.name}</span>
+                      <span className="break-all text-sm text-white/90">{habit.name}</span>
                     </div>
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <div className="flex items-center gap-1 shrink-0">
                       <button
+                        aria-label={`Edit ${habit.name}`}
+                        disabled={saving}
                         onClick={() => handleEdit(habit)}
                         className="p-1.5 text-white/50 hover:text-white hover:bg-white/10 rounded"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
                       <button
+                        aria-label={`Delete ${habit.name}`}
+                        disabled={saving}
                         onClick={() => handleDelete(habit.id)}
                         className="p-1.5 text-white/50 hover:text-red-400 hover:bg-red-500/10 rounded"
                       >

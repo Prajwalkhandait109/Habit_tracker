@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 interface ProgressProps extends React.HTMLAttributes<HTMLDivElement> {
   value?: number
   max?: number
-  variant?: "default" | "winter" | "success" | "gradient"
+  variant?: "default" | "success" | "gradient"
   size?: "sm" | "default" | "lg"
   showValue?: boolean
   animated?: boolean
@@ -28,7 +28,6 @@ const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
     
     const variantClasses = {
       default: "bg-primary",
-      winter: "bg-gradient-to-r from-cyan-400 to-blue-500",
       success: "bg-gradient-to-r from-emerald-400 to-teal-500",
       gradient: "bg-gradient-to-r from-violet-400 via-fuchsia-400 to-cyan-400",
     };
