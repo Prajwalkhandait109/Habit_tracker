@@ -2,18 +2,34 @@ name: Keep Render awake
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "3,13,23,33,43,53 * * * *"
   workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/render-keepalive.yml
+
+permissions: {}
 
 jobs:
   ping:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Check app health
         env:
-          HEALTH_URL: ${{ vars.RENDER_HEALTH_URL || 'https://winter-arc-tracker.onrender.com/api/health' }}
+          HEALTH_URL: ${{ vars.RENDER_HEALTH_URL || 'https://habit-tracker-oqdx.onrender.com/api/health' }}
+        shell: bash
         run: |
-          curl --fail --silent --show-error \
-            --retry 3 --retry-delay 5 --max-time 30 \
-            "$HEALTH_URL"
-          printf '\n'
+          # Render may take over a minute to wake a sleeping instance.
+          body=$(mktemp)
+          trap 'rm -f "$body"' EXIT
+          code=$(curl --silent --show-error --proto '=https' \
+            --connect-timeout 15 --max-time 90 \
+            --retry 2 --retry-connrefused --retry-delay 5 --retry-max-time 180 \
+            --output "$body" --write-out '%{http_code}' -- "$HEALTH_URL")
+
+          if [[ "$code" != 200 ]] || ! jq -e '.status == "ok"' "$body" >/dev/null; then
+            echo "::error::Render health check failed (HTTP $code). Expected JSON with status=ok. Check RENDER_HEALTH_URL and the deployment."
+            exit 1
+          fi
+          echo "Render health check passed (HTTP $code)."
