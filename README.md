@@ -1,97 +1,37 @@
-# Winter Arc Tracker
+# Habit Tracker
 
-A premium dark-themed habit tracking web application designed for the Winter Arc - October through February. Built with Next.js, TypeScript, Tailwind CSS, and Neon PostgreSQL.
+Track daily habits throughout the year. The dashboard opens to the current month in your local time zone. Use the arrows to browse months and **Today** to return.
 
-## Features
+## Using the tracker
 
-- **Daily Habit Tracking**: Check/uncheck habits for each day with satisfying animations
-- **Habit Management**: Add, edit, delete, and reorder habits
-- **Dashboard Stats**: Winter Arc progress, streaks, completion percentages
-- **Activity Heatmap**: GitHub-style visualization of your consistency
-- **Dark Winter Theme**: Premium dark aesthetic with frost/glass effects
-- **Auto-save**: Progress saved automatically via API
+1. Enter a username to open or create a profile. Anyone who knows the username can view and change that profile. Avoid storing sensitive information.
+2. Choose **Manage habits** to create, edit or remove a habit.
+3. Select a day to record a check-in. Select it again to undo it. You can fill in past dates and scroll horizontally on a small screen.
 
-## Tech Stack
+The activity chart shows the share of active habits completed each day. A streak counts consecutive days when you completed every applicable habit. Today stays open until midnight, and a streak can carry into January. Monthly rates exclude future dates and days before you added a habit, unless you recorded earlier check-ins.
 
-- Next.js 14 (App Router)
-- TypeScript
-- Tailwind CSS
-- Drizzle ORM
-- Neon PostgreSQL
-- Framer Motion
-- TanStack Query (React Query)
+## Local setup
 
-## Getting Started
+Use Node.js 22.18 or later, npm and a separate Neon PostgreSQL database for development. The app uses Next.js, TypeScript, Tailwind CSS, Drizzle ORM and the Neon HTTP driver.
 
-### Prerequisites
+Set `DATABASE_URL` in your shell so both Next.js and the Drizzle CLI can read it. Keep credentials outside source control. Run migrations against the development database before starting the app.
 
-- Node.js 18+
-- Neon PostgreSQL database
-
-### Environment Variables
-
-Create a `.env.local` file:
-
-```env
-DATABASE_URL="postgresql://username:password@host:port/database?sslmode=require"
-NEXT_PUBLIC_APP_URL="http://localhost:3000"
-```
-
-### Installation
-
-```bash
-# Install dependencies
-npm install
-
-# Run database migrations
+```sh
+npm ci
 npm run db:migrate
-
-# Seed default habits (optional)
-# Add seed script if needed
-
-# Start development server
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000)
+Open [localhost:3000](http://localhost:3000).
 
-## Deployment
+## Tests and deployment
 
-### Deploy to Render
+```sh
+npm test
+npm run build
+npm start
+```
 
-1. Create a new Web Service on Render
-2. Connect your GitHub repository
-3. Add environment variables:
-   - `DATABASE_URL`: Your Neon database connection string
-4. Deploy!
+The calendar tests run without a database. The production build and server require `DATABASE_URL`. Set it in the hosting environment and apply pending migrations before deploying. Existing profiles and progress use the same schema.
 
-The `render.yaml` file is included for infrastructure-as-code deployment.
-
-## Default Habits
-
-The app comes with these pre-configured habits:
-
-1. Wake up early
-2. Workout
-3. Study / Learn
-4. Coding
-5. Read
-6. Meditation
-7. Drink enough water
-8. No junk food
-9. Sleep on time
-10. No unnecessary scrolling
-
-## Winter Arc Period
-
-**October 1 → February 28/29**
-
-The tracker is designed specifically for the Winter Arc - the period when discipline matters most.
-
-## License
-
-MIT License - feel free to use this for your own tracking needs!
-
----
-
-Built with discipline in mind. Keep the streak alive.
+The health endpoint at `/api/health` returns HTTP 200 with `status` set to `ok` when the server responds. To point the scheduled GitHub Actions check at another deployment, set the repository variable `RENDER_HEALTH_URL` to the full HTTPS health endpoint.

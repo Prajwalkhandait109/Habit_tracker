@@ -26,8 +26,10 @@ export function useUpdateProgress() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["habits"] });
-      queryClient.invalidateQueries({ queryKey: ["stats"] });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["habits"] }),
+        queryClient.invalidateQueries({ queryKey: ["stats"] }),
+      ]);
     },
   });
 }
@@ -61,8 +63,10 @@ export function useToggleProgress() {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["habits"] });
-      queryClient.invalidateQueries({ queryKey: ["stats"] });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["habits"] }),
+        queryClient.invalidateQueries({ queryKey: ["stats"] }),
+      ]);
     },
   });
 }
@@ -88,8 +92,10 @@ export function useBulkUpdateProgress() {
       return results.map(r => r.json());
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["habits"] });
-      queryClient.invalidateQueries({ queryKey: ["stats"] });
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["habits"] }),
+        queryClient.invalidateQueries({ queryKey: ["stats"] }),
+      ]);
     },
   });
 }

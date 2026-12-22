@@ -6,5 +6,6 @@ if (!process.env.DATABASE_URL) {
   throw new Error("DATABASE_URL is not set");
 }
 
-const sql = neon(process.env.DATABASE_URL);
+// Never reuse a cached Neon response after a check-in.
+const sql = neon(process.env.DATABASE_URL, { fetchOptions: { cache: "no-store" } });
 export const db = drizzle(sql, { schema });
